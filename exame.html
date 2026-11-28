@@ -22,37 +22,41 @@
   <main class="container">
     <div class="exam-layout">
       <aside class="sidebar">
-        <h3>Seções do Exame</h3>
-        <button class="active" data-secao="inspecao">Inspeção / Trofismo</button>
-        <button data-secao="tonus">Tônus</button>
-        <button data-secao="forca">Força (0–5)</button>
-        <button data-secao="deficitarias">Manobras Deficitárias</button>
-        <button data-secao="coordenacao">Coordenação e Equilíbrio</button>
-        <button data-secao="especiais">Manobras Especiais</button>
-        <hr style="margin:1rem 0; border:none; border-top:1px solid var(--border);">
-        <a href="#" id="btn-finalizar" class="btn" style="display:block; text-align:center;">Finalizar e Ver Resultado</a>
+        <h3>📋 Seções do Exame</h3>
+        <div class="sidebar-nav">
+          <button class="active" data-secao="inspecao"><span class="num">1</span> Inspeção / Trofismo</button>
+          <button data-secao="tonus"><span class="num">2</span> Tônus</button>
+          <button data-secao="forca"><span class="num">3</span> Força (0–5)</button>
+          <button data-secao="deficitarias"><span class="num">4</span> Manobras Deficitárias</button>
+          <button data-secao="coordenacao"><span class="num">5</span> Coordenação e Equilíbrio</button>
+          <button data-secao="especiais"><span class="num">6</span> Manobras Especiais</button>
+        </div>
+        <a href="#" id="btn-finalizar" class="btn btn-finalizar">Finalizar e Ver Resultado</a>
       </aside>
 
       <section>
         <div class="card">
-          <h2 id="titulo-secao">Inspeção / Trofismo</h2>
-          <span id="modo-badge" class="badge badge-treino">Treino</span>
-          <div class="progress-bar"><div class="progress-fill" id="progresso" style="width:10%"></div></div>
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.5rem;">
+            <h2 id="titulo-secao">Inspeção / Trofismo</h2>
+            <span id="modo-badge" class="badge badge-treino">Treino</span>
+          </div>
+          <div class="progress-bar"><div class="progress-fill" id="progresso" style="width:15%"></div></div>
         </div>
 
         <div class="card">
-          <div class="patient-area">
+          <div class="patient-area" id="patient-area">
             <div class="patient-avatar">👴</div>
-            <p><strong>Sr. João</strong></p>
-            <p id="status-paciente">Aguardando instruções...</p>
+            <p style="font-weight:600; margin-bottom:0.2rem;">Sr. João</p>
+            <p id="status-paciente" style="color:var(--text-muted); font-size:0.95rem;">Aguardando instruções...</p>
           </div>
         </div>
 
-        <div class="card">
+        <div class="card card-instrucao" id="area-instrucao">
           <h3>Instrução da Dra. Ana</h3>
-          <p id="texto-instrucao">Selecione uma seção ao lado.</p>
-          <div class="btn-group" id="acoes"></div>
+          <p id="texto-instrucao">Selecione uma seção ao lado para começar.</p>
+          <div class="acoes-principais" id="acoes"></div>
           <div id="feedback" class="feedback hidden"></div>
+          <div class="manobras-detalhadas" id="manobras-detalhadas"></div>
         </div>
       </section>
     </div>
@@ -69,52 +73,30 @@
     let secaoAtual = "inspecao";
 
     const secoes = {
-      inspecao: {
-        titulo: "Inspeção / Trofismo",
-        instrucao: "Observe a marcha, postura, volume muscular e possíveis fasciculações. Compare os dois lados.",
-        acoes: [{ id: "normal", label: "Trofismo preservado", correto: true }]
-      },
-      tonus: {
-        titulo: "Avaliação do Tônus",
-        instrucao: "Paciente relaxado. Movimente passivamente o membro.",
-        acoes: [{ id: "normal", label: "Tônus normal", correto: true }],
-        detalhada: { nome: "8. Avaliação do tônus", href: "manobra-tonus.html" }
-      },
-      forca: {
-        titulo: "Força Muscular (escala 0–5)",
-        instrucao: "Peça o movimento primeiro. Depois aplique resistência.",
-        acoes: [{ id: "5", label: "Grau 5 bilateral", correto: true }],
-        detalhada: { nome: "9. Avaliação da força", href: "manobra-forca.html" }
-      },
-      deficitarias: {
-        titulo: "Manobras Deficitárias",
-        instrucao: "Mingazzini, desvio do pronador, Barré e rolamento.",
-        acoes: [{ id: "normal", label: "Todas normais", correto: true }],
-        detalhada: { nome: "7. Manobras deficitárias", href: "manobra-deficitarias.html" }
-      },
-      coordenacao: {
-        titulo: "Coordenação e Equilíbrio",
-        instrucao: "Romberg, manobras sensibilizadas, sinergia do tronco e Fournier.",
-        acoes: [{ id: "normal", label: "Equilíbrio preservado", correto: true }],
-        detalhada: { nome: "2. Manobra de Romberg", href: "manobra-romberg.html" }
-      },
-      especiais: {
-        titulo: "Manobras Especiais",
-        instrucao: "Dix-Hallpike e manobra do rechaço.",
-        acoes: [{ id: "dix-neg", label: "Dix-Hallpike negativo", correto: true }],
-        detalhada: { nome: "4. Dix-Hallpike", href: "manobra-dix-hallpike.html" }
-      }
+      inspecao: { titulo: "Inspeção / Trofismo", instrucao: "Observe a marcha, postura, volume muscular e possíveis fasciculações. Compare os dois lados.", acoes: [{ id: "normal", label: "Trofismo preservado", correto: true }] },
+      tonus: { titulo: "Avaliação do Tônus", instrucao: "Paciente relaxado. Movimente passivamente o membro.", acoes: [{ id: "normal", label: "Tônus normal", correto: true }], manobrasDetalhadas: [{ nome: "8. Avaliação do tônus", href: "manobra-tonus.html" }] },
+      forca: { titulo: "Força Muscular (escala 0–5)", instrucao: "Peça o movimento primeiro. Depois aplique resistência.", acoes: [{ id: "5", label: "Grau 5 bilateral", correto: true }], manobrasDetalhadas: [{ nome: "9. Avaliação da força", href: "manobra-forca.html" }] },
+      deficitarias: { titulo: "Manobras Deficitárias", instrucao: "Mingazzini, desvio do pronador, Barré e rolamento.", acoes: [{ id: "normal", label: "Todas normais", correto: true }], manobrasDetalhadas: [{ nome: "7. Manobras deficitárias", href: "manobra-deficitarias.html" }] },
+      coordenacao: { titulo: "Coordenação e Equilíbrio", instrucao: "Romberg, manobras sensibilizadas, sinergia do tronco e Fournier.", acoes: [{ id: "normal", label: "Equilíbrio preservado", correto: true }], manobrasDetalhadas: [{ nome: "2. Manobra de Romberg", href: "manobra-romberg.html" }] },
+      especiais: { titulo: "Manobras Especiais", instrucao: "Dix-Hallpike e manobra do rechaço.", acoes: [{ id: "dix-neg", label: "Dix-Hallpike negativo", correto: true }], manobrasDetalhadas: [{ nome: "4. Dix-Hallpike", href: "manobra-dix-hallpike.html" }] }
     };
 
     function renderSecao() {
       const s = secoes[secaoAtual];
       document.getElementById("titulo-secao").textContent = s.titulo;
       document.getElementById("texto-instrucao").textContent = s.instrucao;
-      let html = s.acoes.map(a => `<button class="btn btn-outline" onclick="avaliar('${a.id}', ${a.correto})">${a.label}</button>`).join("");
-      if (s.detalhada) {
-        html += `<a href="${s.detalhada.href}?id=${casoId}&modo=${modo}" class="btn" style="background:var(--accent);">${s.detalhada.nome} →</a>`;
-      }
-      document.getElementById("acoes").innerHTML = html;
+      document.getElementById("status-paciente").textContent = "Aguardando sua avaliação...";
+      document.getElementById("feedback").classList.add("hidden");
+
+      document.getElementById("acoes").innerHTML = s.acoes.map(a =>
+        `<button class="btn btn-outline" onclick="avaliar('${a.id}', ${a.correto})">${a.label}</button>`
+      ).join("");
+
+      const detDiv = document.getElementById("manobras-detalhadas");
+      if (s.manobrasDetalhadas) {
+        detDiv.innerHTML = `<strong style="font-size:0.9rem; color:var(--text-muted); display:block; margin-bottom:0.5rem;">Manobras detalhadas desta seção:</strong>` +
+          s.manobrasDetalhadas.map(m => `<a href="${m.href}?id=${casoId}&modo=${modo}" class="btn" style="background:var(--accent);">${m.nome} →</a>`).join("");
+      } else detDiv.innerHTML = "";
     }
 
     async function avaliar(id, corretoLocal) {
@@ -123,9 +105,7 @@
       let correto = corretoLocal;
       try {
         const sess = await window.NeuroSim.garantirSessao(casoId, modo);
-        const resp = await window.NeuroSim.api.registrarAcao(sess.sessaoId, {
-          manobra: secaoAtual, resposta: id, correto: corretoLocal
-        });
+        const resp = await window.NeuroSim.api.registrarAcao(sess.sessaoId, { manobra: secaoAtual, resposta: id, correto: corretoLocal });
         correto = resp.correto;
         pontos = resp.pontosAtuais || pontos;
       } catch (e) { if (correto) pontos += 10; }
@@ -133,18 +113,19 @@
       feedback.classList.add(correto ? "success" : "error");
       feedback.innerHTML = correto ? "<strong>Correto!</strong>" : "<strong>Incorreto.</strong>";
       document.getElementById("pontos-header").textContent = pontos + " pts";
+      document.getElementById("progresso").style.width = Math.min(100, (pontos / 90) * 100) + "%";
     }
 
-    document.querySelectorAll(".sidebar button").forEach(btn => {
+    document.querySelectorAll(".sidebar-nav button").forEach(btn => {
       btn.addEventListener("click", () => {
-        document.querySelectorAll(".sidebar button").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".sidebar-nav button").forEach(b => b.classList.remove("active"));
         btn.classList.add("active");
         secaoAtual = btn.dataset.secao;
         renderSecao();
       });
     });
 
-    document.getElementById("btn-finalizar").addEventListener("click", (e) => {
+    document.getElementById("btn-finalizar").addEventListener("click", e => {
       e.preventDefault();
       location.href = `resultado.html?id=${casoId}&modo=${modo}&pontos=${pontos}`;
     });
