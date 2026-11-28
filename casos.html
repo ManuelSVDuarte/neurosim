@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Casos Clínicos — NeuroSim</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="app-header">
+    <div class="logo">
+      <span style="font-size:1.6rem">🧠</span>
+      <h1>NeuroSim Treino</h1>
+    </div>
+    <nav>
+      <a href="index.html">Início</a>
+      <a href="casos.html">Casos</a>
+      <a href="historico.html">Histórico</a>
+    </nav>
+  </header>
+
+  <main class="container">
+    <div class="card">
+      <h2>Selecionar Caso Clínico</h2>
+      <p style="color:var(--text-muted);">Escolha um caso para iniciar o exame.</p>
+    </div>
+    <div id="lista-casos" class="grid">Carregando casos...</div>
+  </main>
+
+  <footer>NeuroSim Treino · Protótipo educacional</footer>
+
+  <script src="js/data.js"></script>
+  <script>
+    async function carregar() {
+      const params = new URLSearchParams(window.location.search);
+      const modo = params.get("modo") || "treino";
+      const lista = document.getElementById("lista-casos");
+      try {
+        const casos = await window.NeuroSim.api.getCasos();
+        lista.innerHTML = casos.map(c => `
+          <div class="card case-card" onclick="location.href='caso.html?id=${c.id}&modo=${modo}'">
+            <h2>${c.titulo}</h2>
+            <p style="color:var(--text-muted); margin:0.5rem 0;">${c.resumo}</p>
+            <span class="badge badge-treino">${c.dificuldade}</span>
+            <div style="margin-top:0.75rem;">${(c.tags||[]).map(t => `<span class="badge" style="background:#eee; margin-right:0.3rem;">${t}</span>`).join('')}</div>
+          </div>
+        `).join('');
+      } catch (e) {
+        lista.innerHTML = '<p style="color:var(--error);">Erro ao carregar casos. Verifique se o backend está rodando em localhost:3001.</p>';
+      }
+    }
+    carregar();
+  </script>
+</body>
+</html>
