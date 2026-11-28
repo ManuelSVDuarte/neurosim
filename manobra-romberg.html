@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Manobra de Romberg — NeuroSim</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="app-header">
+    <div class="logo">
+      <span style="font-size:1.6rem">🧠</span>
+      <h1>NeuroSim Treino</h1>
+    </div>
+    <nav>
+      <a href="exame.html">← Voltar ao Exame</a>
+      <span id="pontos-header" style="margin-left:1rem; font-weight:600;">0 pts</span>
+    </nav>
+  </header>
+
+  <main class="container">
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h2>2. Manobra de Romberg</h2>
+        <span class="badge badge-treino" id="modo-badge">Treino</span>
+      </div>
+      <p style="color:var(--text-muted); margin-top:0.3rem;">Avaliação de propriocepção e função vestibular</p>
+      <div class="progress-bar" style="margin-top:0.75rem;">
+        <div class="progress-fill" id="progresso" style="width:0%"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="patient-area" id="patient-area">
+        <div class="patient-avatar" id="avatar">🧍</div>
+        <p><strong>Sr. João</strong></p>
+        <p id="status-paciente" style="color:var(--text-muted); font-size:1.05rem;">Em pé, pés juntos</p>
+        <div class="timer" id="timer" style="display:none;">00:00</div>
+        <div id="observacao" style="margin-top:0.75rem; font-size:0.9rem; color:var(--primary); min-height:1.4rem;"></div>
+      </div>
+    </div>
+
+    <div class="card" id="card-passos">
+      <h3 style="margin-bottom:0.5rem;">Instrução da Dra. Ana</h3>
+      <p id="texto-instrucao" style="font-size:1.05rem; margin-bottom:1rem;"></p>
+
+      <ol class="step-list" id="lista-passos"></ol>
+
+      <div class="btn-group" id="acoes" style="margin-top:1.25rem;"></div>
+
+      <div id="feedback" class="feedback hidden"></div>
+    </div>
+
+    <div class="card hidden" id="card-resultado">
+      <h3>Resultado da manobra</h3>
+      <p id="resultado-texto"></p>
+      <div class="btn-group">
+        <a href="exame.html" class="btn">Continuar exame</a>
+        <button class="btn btn-secondary" onclick="reiniciar()">Repetir manobra</button>
+      </div>
+    </div>
+  </main>
+
+  <footer>NeuroSim Treino · Manobra de Romberg</footer>
+
+  <script src="js/data.js"></script>
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const modo = params.get("modo") || "treino";
+    const casoId = params.get("id") || "caso-001";
+
+    const achadoEsperado = (casoId === "caso-003") ? "instavel-olhos-abertos" : "negativo";
+
+    const passos = [
+      {
+        id: 1,
+        titulo: "Posicionamento",
+        instrucao: "Fique de pé, com os pés bem juntos, calcanhares e pontas se tocando. Braços ao longo do corpo, relaxados. Olhe para frente.",
+        statusPaciente: "Em pé, pés juntos, braços ao lado do corpo",
+        avatar: "🧍",
+        acoes: [
+          { id: "posicionou", label: "Paciente posicionou corretamente", correto: true },
+          { id: "pes-separados", label: "Pés não estão juntos o suficiente", correto: false }
+        ]
+      },
+      {
+        id: 2,
+        titulo: "Olhos abertos (10–15 s)",
+        instrucao: "Primeiro fique assim com os olhos abertos por uns 10–15 segundos. Eu observo se o senhor oscila ou desvia.",
+        statusPaciente: "Olhos abertos — observando estabilidade",
+        avatar: "👁️",
+        temTimer: true,
+        duracao: 12,
+        acoes: [
+          { id: "estavel-aberto", label: "Estável com olhos abertos", correto: achadoEsperado !== "instavel-olhos-abertos" },
+          { id: "instavel-aberto", label: "Já oscila / desvia com olhos abertos", correto: achadoEsperado === "instavel-olhos-abertos" }
+        ]
+      },
+      {
+        id: 3,
+        titulo: "Olhos fechados (20–30 s)",
+        instrucao: "Agora feche os olhos e mantenha a mesma posição. Continue olhando para frente com os olhos fechados. Eu fico ao seu lado para segurá-lo se precisar.",
+        statusPaciente: "Olhos fechados — observando",
+        avatar: "🙈",
+        temTimer: true,
+        duracao: 25,
+        acoes: [
+          { id: "estavel-fechado", label: "Permaneceu estável com olhos fechados", correto: achadoEsperado === "negativo" },
+          { id: "oscilacao", label: "Oscilação significativa / desvio / tendência a queda", correto: achadoEsperado === "positivo" },
+          { id: "ja-instavel", label: "Já estava instável com olhos abertos (não é Romberg clássico)", correto: achadoEsperado === "instavel-olhos-abertos" }
+        ]
+      }
+    ];
+
+    let passoAtual = 0;
+    let pontosManobra = 0;
+    let erros = 0;
+    let timerInterval = null;
+
+    function init() {
+      document.getElementById("modo-badge").textContent = modo === "prova" ? "Prova" : "Treino";
+      document.getElementById("modo-badge").className = modo === "prova" ? "badge badge-prova" : "badge badge-treino";
+      renderPasso();
+    }
+
+    function renderPasso() {
+      clearInterval(timerInterval);
+      const p = passos[passoAtual];
+      document.getElementById("texto-instrucao").textContent = p.instrucao;
+      document.getElementById("status-paciente").textContent = p.statusPaciente;
+      document.getElementById("avatar").textContent = p.avatar;
+      document.getElementById("observacao").textContent = "";
+      document.getElementById("feedback").classList.add("hidden");
+
+      const timerEl = document.getElementById("timer");
+      if (p.temTimer) {
+        timerEl.style.display = "block";
+        iniciarTimer(p.duracao);
+      } else {
+        timerEl.style.display = "none";
+      }
+
+      document.getElementById("lista-passos").innerHTML = passos.map((sp, i) => `
+        <li style="${i === passoAtual ? 'font-weight:600; color:var(--primary);' : (i < passoAtual ? 'opacity:0.6;' : '')}">
+          ${sp.titulo}
+        </li>
+      `).join("");
+
+      document.getElementById("acoes").innerHTML = p.acoes.map(a => `
+        <button class="btn btn-outline" onclick="avaliar('${a.id}', ${a.correto})">${a.label}</button>
+      `).join("");
+
+      document.getElementById("progresso").style.width = Math.round((passoAtual / passos.length) * 100) + "%";
+    }
+
+    function iniciarTimer(segundos) {
+      let restante = segundos;
+      const timerEl = document.getElementById("timer");
+      timerEl.textContent = formatarTempo(restante);
+      timerInterval = setInterval(() => {
+        restante--;
+        timerEl.textContent = formatarTempo(restante);
+        if (restante <= 0) {
+          clearInterval(timerInterval);
+          document.getElementById("observacao").textContent = "Tempo de observação concluído. Avalie o resultado.";
+        }
+      }, 1000);
+    }
+
+    function formatarTempo(s) {
+      const m = Math.floor(s / 60).toString().padStart(2, "0");
+      const ss = (s % 60).toString().padStart(2, "0");
+      return m + ":" + ss;
+    }
+
+    async function avaliar(id, corretoLocal) {
+      clearInterval(timerInterval);
+      const feedback = document.getElementById("feedback");
+      feedback.classList.remove("hidden", "success", "error");
+
+      let correto = corretoLocal;
+      try {
+        const sess = await window.NeuroSim.garantirSessao(casoId, modo);
+        const resp = await window.NeuroSim.api.registrarAcao(sess.sessaoId, {
+          manobra: "romberg",
+          passo: passoAtual + 1,
+          resposta: id,
+          correto: corretoLocal
+        });
+        correto = resp.correto;
+        document.getElementById("pontos-header").textContent = (resp.pontosAtuais || 0) + " pts";
+      } catch (e) {
+        console.warn("Falha ao registrar no backend, usando avaliação local", e);
+      }
+
+      if (correto) {
+        pontosManobra += 10;
+        feedback.classList.add("success");
+        feedback.innerHTML = "<strong>Correto!</strong> Avançando...";
+        document.getElementById("observacao").textContent = "✓ Passo realizado corretamente";
+        setTimeout(avancar, 900);
+      } else {
+        erros++;
+        feedback.classList.add("error");
+        if (modo === "treino") {
+          feedback.innerHTML = "<strong>Incorreto.</strong> Observe novamente e tente de novo.";
+        } else {
+          feedback.innerHTML = "<strong>Incorreto.</strong> Resposta registrada. Continuando...";
+          setTimeout(avancar, 1200);
+        }
+      }
+    }
+
+    function avancar() {
+      passoAtual++;
+      if (passoAtual >= passos.length) {
+        finalizarManobra();
+      } else {
+        renderPasso();
+      }
+    }
+
+    function finalizarManobra() {
+      clearInterval(timerInterval);
+      document.getElementById("progresso").style.width = "100%";
+      document.getElementById("card-passos").classList.add("hidden");
+      document.getElementById("card-resultado").classList.remove("hidden");
+
+      let interpretacao = achadoEsperado === "negativo"
+        ? "Romberg negativo. A fase de olhos fechados só tem valor se a fase de olhos abertos foi estável."
+        : "Instabilidade já presente com olhos abertos. Não configura sinal de Romberg clássico (padrão mais compatível com alteração cerebelar).";
+
+      document.getElementById("resultado-texto").innerHTML = `
+        <p><strong>Achado esperado neste caso:</strong> ${achadoEsperado}</p>
+        <p style="margin:0.75rem 0;">${interpretacao}</p>
+        <p>Pontos nesta manobra: <strong>${pontosManobra}</strong> · Erros: ${erros}</p>
+      `;
+    }
+
+    function reiniciar() {
+      passoAtual = 0;
+      pontosManobra = 0;
+      erros = 0;
+      document.getElementById("card-resultado").classList.add("hidden");
+      document.getElementById("card-passos").classList.remove("hidden");
+      renderPasso();
+    }
+
+    init();
+  </script>
+</body>
+</html>
