@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Avaliação da Força — NeuroSim</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="app-header">
+    <div class="logo">
+      <span style="font-size:1.6rem">🧠</span>
+      <h1>NeuroSim Treino</h1>
+    </div>
+    <nav>
+      <a href="exame.html">← Voltar ao Exame</a>
+      <span id="pontos-header" style="margin-left:1rem; font-weight:600;">0 pts</span>
+    </nav>
+  </header>
+
+  <main class="container">
+    <div class="card">
+      <h2>9. Avaliação da força (escala 0–5)</h2>
+      <p style="color:var(--text-muted);">Primeiro observar o movimento · Depois aplicar resistência · Comparar lados</p>
+    </div>
+
+    <div class="card">
+      <div class="patient-area">
+        <div class="patient-avatar" id="avatar">💪</div>
+        <p><strong>Sr. João</strong></p>
+        <p id="status-paciente">Pronto para o teste</p>
+      </div>
+    </div>
+
+    <div class="card" id="card-passos">
+      <h3>Instrução da Dra. Ana</h3>
+      <p id="texto-instrucao"></p>
+      <div class="btn-group" id="acoes"></div>
+      <div id="feedback" class="feedback hidden"></div>
+    </div>
+
+    <div class="card hidden" id="card-resultado">
+      <h3>Resultado</h3>
+      <p id="resultado-texto"></p>
+      <a href="exame.html" class="btn">Continuar exame</a>
+    </div>
+  </main>
+
+  <footer>NeuroSim Treino · Força muscular</footer>
+
+  <script src="js/data.js"></script>
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const modo = params.get("modo") || "treino";
+    const casoId = params.get("id") || "caso-002";
+    const achadoEsperado = (casoId === "caso-002") ? "grau4" : "grau5";
+
+    const passos = [
+      {
+        titulo: "Instrução padrão",
+        instrucao: "Primeiro faça o movimento sozinho. Eu observo. Depois eu aplico resistência. Não empurro enquanto o senhor ainda está iniciando. Compare sempre os dois lados.",
+        acoes: [
+          { id: "observou", label: "Observei o movimento espontâneo antes de aplicar resistência", correto: true }
+        ]
+      },
+      {
+        titulo: "Graduação",
+        instrucao: "Grau 5 = sustenta resistência (normal). Grau 4 = faz o movimento mas não sustenta resistência.",
+        acoes: [
+          { id: "grau5", label: "Grau 5 bilateral", correto: achadoEsperado === "grau5" },
+          { id: "grau4", label: "Grau 4 de um lado", correto: achadoEsperado === "grau4" }
+        ]
+      }
+    ];
+
+    let passoAtual = 0;
+
+    function render() {
+      const p = passos[passoAtual];
+      document.getElementById("texto-instrucao").textContent = p.instrucao;
+      document.getElementById("acoes").innerHTML = p.acoes.map(a =>
+        `<button class="btn btn-outline" onclick="avaliar('${a.id}', ${a.correto})">${a.label}</button>`
+      ).join("");
+    }
+
+    async function avaliar(id, corretoLocal) {
+      const feedback = document.getElementById("feedback");
+      feedback.classList.remove("hidden", "success", "error");
+      let correto = corretoLocal;
+      try {
+        const sess = await window.NeuroSim.garantirSessao(casoId, modo);
+        const resp = await window.NeuroSim.api.registrarAcao(sess.sessaoId, {
+          manobra: "forca", resposta: id, correto: corretoLocal
+        });
+        correto = resp.correto;
+        document.getElementById("pontos-header").textContent = (resp.pontosAtuais || 0) + " pts";
+      } catch (e) {}
+
+      if (correto) {
+        feedback.classList.add("success");
+        feedback.innerHTML = "<strong>Correto!</strong>";
+        setTimeout(() => {
+          passoAtual++;
+          if (passoAtual >= passos.length) {
+            document.getElementById("card-passos").classList.add("hidden");
+            document.getElementById("card-resultado").classList.remove("hidden");
+            document.getElementById("resultado-texto").innerHTML = `Achado esperado: <strong>${achadoEsperado}</strong>`;
+          } else render();
+        }, 700);
+      } else {
+        feedback.classList.add("error");
+        feedback.innerHTML = "<strong>Incorreto.</strong> Tente novamente.";
+      }
+    }
+
+    render();
+  </script>
+</body>
+</html>
