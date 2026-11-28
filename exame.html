@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Exame Neurológico — NeuroSim</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="app-header">
+    <div class="logo">
+      <span style="font-size:1.6rem">🧠</span>
+      <h1>NeuroSim Treino</h1>
+    </div>
+    <nav>
+      <a href="index.html">Início</a>
+      <a href="casos.html">Casos</a>
+      <span id="pontos-header" style="margin-left:1rem; font-weight:600;">0 pts</span>
+    </nav>
+  </header>
+
+  <main class="container">
+    <div class="exam-layout">
+      <aside class="sidebar">
+        <h3>Seções do Exame</h3>
+        <button class="active" data-secao="inspecao">Inspeção / Trofismo</button>
+        <button data-secao="tonus">Tônus</button>
+        <button data-secao="forca">Força (0–5)</button>
+        <button data-secao="deficitarias">Manobras Deficitárias</button>
+        <button data-secao="coordenacao">Coordenação e Equilíbrio</button>
+        <button data-secao="especiais">Manobras Especiais</button>
+        <hr style="margin:1rem 0; border:none; border-top:1px solid var(--border);">
+        <a href="#" id="btn-finalizar" class="btn" style="display:block; text-align:center;">Finalizar e Ver Resultado</a>
+      </aside>
+
+      <section>
+        <div class="card">
+          <h2 id="titulo-secao">Inspeção / Trofismo</h2>
+          <span id="modo-badge" class="badge badge-treino">Treino</span>
+          <div class="progress-bar"><div class="progress-fill" id="progresso" style="width:10%"></div></div>
+        </div>
+
+        <div class="card">
+          <div class="patient-area">
+            <div class="patient-avatar">👴</div>
+            <p><strong>Sr. João</strong></p>
+            <p id="status-paciente">Aguardando instruções...</p>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Instrução da Dra. Ana</h3>
+          <p id="texto-instrucao">Selecione uma seção ao lado.</p>
+          <div class="btn-group" id="acoes"></div>
+          <div id="feedback" class="feedback hidden"></div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer>NeuroSim Treino · Protótipo educacional</footer>
+
+  <script src="js/data.js"></script>
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const casoId = params.get("id");
+    const modo = params.get("modo") || "treino";
+    let pontos = 0;
+    let secaoAtual = "inspecao";
+
+    const secoes = {
+      inspecao: {
+        titulo: "Inspeção / Trofismo",
+        instrucao: "Observe a marcha, postura, volume muscular e possíveis fasciculações. Compare os dois lados.",
+        acoes: [{ id: "normal", label: "Trofismo preservado", correto: true }]
+      },
+      tonus: {
+        titulo: "Avaliação do Tônus",
+        instrucao: "Paciente relaxado. Movimente passivamente o membro.",
+        acoes: [{ id: "normal", label: "Tônus normal", correto: true }],
+        detalhada: { nome: "8. Avaliação do tônus", href: "manobra-tonus.html" }
+      },
+      forca: {
+        titulo: "Força Muscular (escala 0–5)",
+        instrucao: "Peça o movimento primeiro. Depois aplique resistência.",
+        acoes: [{ id: "5", label: "Grau 5 bilateral", correto: true }],
+        detalhada: { nome: "9. Avaliação da força", href: "manobra-forca.html" }
+      },
+      deficitarias: {
+        titulo: "Manobras Deficitárias",
+        instrucao: "Mingazzini, desvio do pronador, Barré e rolamento.",
+        acoes: [{ id: "normal", label: "Todas normais", correto: true }],
+        detalhada: { nome: "7. Manobras deficitárias", href: "manobra-deficitarias.html" }
+      },
+      coordenacao: {
+        titulo: "Coordenação e Equilíbrio",
+        instrucao: "Romberg, manobras sensibilizadas, sinergia do tronco e Fournier.",
+        acoes: [{ id: "normal", label: "Equilíbrio preservado", correto: true }],
+        detalhada: { nome: "2. Manobra de Romberg", href: "manobra-romberg.html" }
+      },
+      especiais: {
+        titulo: "Manobras Especiais",
+        instrucao: "Dix-Hallpike e manobra do rechaço.",
+        acoes: [{ id: "dix-neg", label: "Dix-Hallpike negativo", correto: true }],
+        detalhada: { nome: "4. Dix-Hallpike", href: "manobra-dix-hallpike.html" }
+      }
+    };
+
+    function renderSecao() {
+      const s = secoes[secaoAtual];
+      document.getElementById("titulo-secao").textContent = s.titulo;
+      document.getElementById("texto-instrucao").textContent = s.instrucao;
+      let html = s.acoes.map(a => `<button class="btn btn-outline" onclick="avaliar('${a.id}', ${a.correto})">${a.label}</button>`).join("");
+      if (s.detalhada) {
+        html += `<a href="${s.detalhada.href}?id=${casoId}&modo=${modo}" class="btn" style="background:var(--accent);">${s.detalhada.nome} →</a>`;
+      }
+      document.getElementById("acoes").innerHTML = html;
+    }
+
+    async function avaliar(id, corretoLocal) {
+      const feedback = document.getElementById("feedback");
+      feedback.classList.remove("hidden", "success", "error");
+      let correto = corretoLocal;
+      try {
+        const sess = await window.NeuroSim.garantirSessao(casoId, modo);
+        const resp = await window.NeuroSim.api.registrarAcao(sess.sessaoId, {
+          manobra: secaoAtual, resposta: id, correto: corretoLocal
+        });
+        correto = resp.correto;
+        pontos = resp.pontosAtuais || pontos;
+      } catch (e) { if (correto) pontos += 10; }
+
+      feedback.classList.add(correto ? "success" : "error");
+      feedback.innerHTML = correto ? "<strong>Correto!</strong>" : "<strong>Incorreto.</strong>";
+      document.getElementById("pontos-header").textContent = pontos + " pts";
+    }
+
+    document.querySelectorAll(".sidebar button").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".sidebar button").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        secaoAtual = btn.dataset.secao;
+        renderSecao();
+      });
+    });
+
+    document.getElementById("btn-finalizar").addEventListener("click", (e) => {
+      e.preventDefault();
+      location.href = `resultado.html?id=${casoId}&modo=${modo}&pontos=${pontos}`;
+    });
+
+    document.getElementById("modo-badge").textContent = modo === "prova" ? "Prova" : "Treino";
+    renderSecao();
+  </script>
+</body>
+</html>
