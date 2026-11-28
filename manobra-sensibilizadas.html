@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Manobras Sensibilizadas — NeuroSim</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="app-header">
+    <div class="logo"><span style="font-size:1.6rem">🧠</span><h1>NeuroSim Treino</h1></div>
+    <nav><a href="exame.html">← Voltar ao Exame</a><span id="pontos-header" style="margin-left:1rem;">0 pts</span></nav>
+  </header>
+  <main class="container">
+    <div class="card"><h2>3. Manobras sensibilizadas</h2><p style="color:var(--text-muted);">Redução da base de sustentação para detectar alterações sutis de equilíbrio.</p></div>
+    <div class="card"><div class="patient-area"><div class="patient-avatar">👴</div><p><strong>Sr. João</strong></p><p id="status-paciente">Em pé</p></div></div>
+    <div class="card" id="card-passos">
+      <h3>Instrução da Dra. Ana</h3>
+      <p id="texto-instrucao"></p>
+      <div class="btn-group" id="acoes"></div>
+      <div id="feedback" class="feedback hidden"></div>
+    </div>
+    <div class="card hidden" id="card-resultado"><h3>Resultado</h3><p id="resultado-texto"></p><a href="exame.html" class="btn">Continuar exame</a></div>
+  </main>
+  <footer>NeuroSim Treino · Sensibilizadas</footer>
+  <script src="js/data.js"></script>
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const casoId = params.get("id") || "caso-003";
+    const modo = params.get("modo") || "treino";
+    const achadoEsperado = (casoId === "caso-003") ? "dificuldade" : "normal";
+    const passos = [
+      { titulo: "Tandem (pé ante pé)", instrucao: "Calcanhar na ponta do outro pé. 10–15 s olhos abertos e depois fechados.", acoes: [{ id: "normal-tandem", label: "Realizou sem dificuldade", correto: achadoEsperado === "normal" }, { id: "dificuldade", label: "Dificuldade ou queda", correto: achadoEsperado === "dificuldade" }] },
+      { titulo: "Pontas dos pés / Calcanhares", instrucao: "Fique nas pontas dos pés por 10 s. Depois nos calcanhares por 10 s.", acoes: [{ id: "ok", label: "Realizou", correto: true }] }
+    ];
+    let passo = 0;
+    function render() {
+      const p = passos[passo];
+      document.getElementById("texto-instrucao").textContent = p.instrucao;
+      document.getElementById("acoes").innerHTML = p.acoes.map(a => `<button class="btn btn-outline" onclick="avaliar('${a.id}', ${a.correto})">${a.label}</button>`).join("");
+    }
+    async function avaliar(id, corretoLocal) {
+      const fb = document.getElementById("feedback");
+      fb.classList.remove("hidden","success","error");
+      let correto = corretoLocal;
+      try {
+        const sess = await window.NeuroSim.garantirSessao(casoId, modo);
+        const resp = await window.NeuroSim.api.registrarAcao(sess.sessaoId, { manobra: "sensibilizadas", resposta: id, correto: corretoLocal });
+        correto = resp.correto;
+        document.getElementById("pontos-header").textContent = (resp.pontosAtuais||0) + " pts";
+      } catch(e) {}
+      fb.classList.add(correto ? "success" : "error");
+      fb.innerHTML = correto ? "<strong>Correto!</strong>" : "<strong>Incorreto.</strong>";
+      if (correto) setTimeout(() => { passo++; if (passo >= passos.length) { document.getElementById("card-passos").classList.add("hidden"); document.getElementById("card-resultado").classList.remove("hidden"); document.getElementById("resultado-texto").innerHTML = "Sensibilizadas: <strong>" + achadoEsperado + "</strong>"; } else render(); }, 600);
+    }
+    render();
+  </script>
+</body>
+</html>
