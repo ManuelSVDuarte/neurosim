@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Resultado — NeuroSim</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="app-header">
+    <div class="logo">
+      <span style="font-size:1.6rem">🧠</span>
+      <h1>NeuroSim Treino</h1>
+    </div>
+    <nav>
+      <a href="index.html">Início</a>
+      <a href="casos.html">Casos</a>
+    </nav>
+  </header>
+
+  <main class="container">
+    <div class="card" style="text-align:center;">
+      <h2>Resultado do Exame</h2>
+      <div class="score-circle" id="score-circle" style="--score: 0%;">
+        <div class="score-value" id="score-value">0</div>
+      </div>
+      <p id="mensagem" style="color:var(--text-muted); margin-bottom:1rem;">Carregando...</p>
+      <div class="btn-group" style="justify-content:center;">
+        <a href="casos.html" class="btn">Novo Caso</a>
+        <a href="index.html" class="btn btn-secondary">Voltar ao Início</a>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Detalhamento</h2>
+      <div id="detalhes">Carregando resultado do servidor...</div>
+    </div>
+
+    <div class="card">
+      <h2>Próximos passos recomendados</h2>
+      <ul style="padding-left:1.2rem; color:var(--text-muted);">
+        <li>Revisar as manobras em que houve erro</li>
+        <li>Praticar novamente no modo Treino</li>
+        <li>Observar a sequência correta de posicionamento</li>
+      </ul>
+    </div>
+  </main>
+
+  <footer>NeuroSim Treino · Protótipo educacional</footer>
+
+  <script src="js/data.js"></script>
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const casoId = params.get("id");
+    const modo = params.get("modo") || "treino";
+    const pontosQuery = parseInt(params.get("pontos") || "0", 10);
+
+    async function carregar() {
+      let resultado = null;
+      try {
+        const sess = window.NeuroSim.getSessao();
+        if (sess && sess.sessaoId) {
+          resultado = await window.NeuroSim.api.getResultado(sess.sessaoId);
+        }
+      } catch (e) {
+        console.warn("Não foi possível buscar resultado do backend", e);
+      }
+
+      const pontos = resultado ? resultado.pontos : pontosQuery;
+      const max = 90;
+      const percentual = Math.min(100, Math.round((pontos / max) * 100));
+
+      document.getElementById("score-value").textContent = percentual;
+      document.getElementById("score-circle").style.setProperty("--score", percentual + "%");
+
+      let msg = "Continue praticando!";
+      if (percentual >= 80) msg = "Excelente desempenho!";
+      else if (percentual >= 60) msg = "Bom trabalho. Há pontos para melhorar.";
+      else msg = "Recomenda-se revisar as manobras.";
+
+      document.getElementById("mensagem").textContent = msg + ` (${pontos} pontos de ${max})`;
+
+      let html = `
+        <p>Modo: <strong>${modo === "prova" ? "Prova" : "Treino"}</strong></p>
+        <p>Caso: <strong>${casoId || "—"}</strong></p>
+      `;
+
+      if (resultado && resultado.progresso) {
+        html += `<h3 style="margin-top:1rem;">Progresso por manobra</h3><ul>`;
+        for (const [manobra, dados] of Object.entries(resultado.progresso)) {
+          const esperado = resultado.achadosEsperados?.[manobra] || "—";
+          html += `<li><strong>${manobra}</strong>: ${dados.acertos} acerto(s), ${dados.erros} erro(s) · esperado: ${esperado}</li>`;
+        }
+        html += `</ul>`;
+        html += `<p style="margin-top:0.75rem;">Total de ações registradas: ${resultado.totalAcoes || 0}</p>`;
+      } else {
+        html += `<p style="margin-top:0.75rem; color:var(--text-muted);">Resultado local (sessão não encontrada no servidor).</p>`;
+      }
+
+      document.getElementById("detalhes").innerHTML = html;
+    }
+
+    carregar();
+  </script>
+</body>
+</html>

@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Histórico — NeuroSim</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="app-header">
+    <div class="logo">
+      <span style="font-size:1.6rem">🧠</span>
+      <h1>NeuroSim Treino</h1>
+    </div>
+    <nav>
+      <a href="index.html">Início</a>
+      <a href="casos.html">Casos</a>
+      <a href="historico.html" class="active">Histórico</a>
+    </nav>
+  </header>
+
+  <main class="container">
+    <div class="card">
+      <h2>Histórico de Sessões</h2>
+      <p style="color:var(--text-muted);">Sessões registradas nesta navegação (armazenadas localmente).</p>
+      <div id="lista-sessoes" style="margin-top:1rem;">Carregando...</div>
+    </div>
+  </main>
+
+  <footer>NeuroSim Treino · Protótipo educacional</footer>
+
+  <script src="js/data.js"></script>
+  <script>
+    function render() {
+      const sess = window.NeuroSim.loadSessao();
+      const div = document.getElementById("lista-sessoes");
+      if (!sess) {
+        div.innerHTML = `<p>Nenhuma sessão ativa. <a href="casos.html">Iniciar um caso</a></p>`;
+        return;
+      }
+      div.innerHTML = `
+        <div class="card" style="margin:0;">
+          <p><strong>Sessão:</strong> ${sess.sessaoId || "—"}</p>
+          <p><strong>Caso:</strong> ${sess.casoId || "—"}</p>
+          <p><strong>Modo:</strong> ${sess.modo || "—"}</p>
+          <p><strong>Iniciada em:</strong> ${sess.iniciadoEm || "—"}</p>
+          <p style="margin-top:0.5rem;"><a href="resultado.html?id=${sess.casoId}&modo=${sess.modo}" class="btn">Ver resultado</a></p>
+        </div>
+        <p style="margin-top:1rem; font-size:0.9rem; color:var(--text-muted);">
+          Em versões futuras, o histórico completo será persistido no servidor.
+        </p>
+      `;
+    }
+    render();
+  </script>
+</body>
+</html>

@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Caso Clínico — NeuroSim</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="app-header">
+    <div class="logo">
+      <span style="font-size:1.6rem">🧠</span>
+      <h1>NeuroSim Treino</h1>
+    </div>
+    <nav>
+      <a href="index.html">Início</a>
+      <a href="casos.html">Casos</a>
+      <a href="historico.html">Histórico</a>
+    </nav>
+  </header>
+
+  <main class="container">
+    <div id="loading" class="card">Carregando caso...</div>
+
+    <div id="conteudo" class="hidden">
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <h2 id="titulo"></h2>
+          <span id="modo-badge" class="badge badge-treino">Treino</span>
+        </div>
+        <p id="resumo" style="color:var(--text-muted); margin:0.5rem 0 1rem;"></p>
+      </div>
+
+      <div class="card">
+        <h2>Anamnese</h2>
+        <p id="anamnese" style="white-space:pre-line;"></p>
+      </div>
+
+      <div class="card" style="text-align:center;">
+        <div class="patient-avatar">👴</div>
+        <p><strong>Sr. João</strong> está pronto para o exame.</p>
+        <p style="color:var(--text-muted); font-size:0.9rem; margin:0.5rem 0 1rem;">Dra. Ana irá orientar as manobras.</p>
+        <a id="btn-iniciar" href="#" class="btn">Iniciar Exame Neurológico</a>
+      </div>
+    </div>
+  </main>
+
+  <footer>NeuroSim Treino · Protótipo educacional</footer>
+
+  <script src="js/data.js"></script>
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const casoId = params.get("id");
+    const modo = params.get("modo") || "treino";
+
+    async function carregar() {
+      const caso = await window.NeuroSim.api.getCaso(casoId);
+      if (!caso) {
+        document.getElementById("loading").textContent = "Caso não encontrado.";
+        return;
+      }
+
+      document.getElementById("titulo").textContent = caso.titulo;
+      document.getElementById("resumo").textContent = caso.resumo;
+      document.getElementById("anamnese").textContent = caso.anamnese;
+      document.getElementById("modo-badge").textContent = modo === "prova" ? "Prova" : "Treino";
+      document.getElementById("modo-badge").className = modo === "prova" ? "badge badge-prova" : "badge badge-treino";
+
+      document.getElementById("btn-iniciar").href = `exame.html?id=${casoId}&modo=${modo}`;
+
+      document.getElementById("loading").classList.add("hidden");
+      document.getElementById("conteudo").classList.remove("hidden");
+    }
+
+    carregar();
+  </script>
+</body>
+</html>
